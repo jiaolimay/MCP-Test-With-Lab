@@ -1,0 +1,35 @@
+# MCPLab — https://mcplab.inspectr.dev/docs/cli/configuration
+# Canonical layout: scenario-level mcp_servers + run_defaults.selected_agents
+
+agents:
+  - id: claude-haiku
+    provider: anthropic
+    model: claude-haiku-4-5-20251001
+    temperature: 0
+
+  - id: gpt-mini
+    provider: openai
+    model: gpt-4o-mini
+    temperature: 0
+
+scenarios:
+  - id: add-with-lab-tool
+    mcp_servers:
+      - id: lab-demo
+        transport: http
+        url: http://127.0.0.1:3847/mcp
+    prompt: |
+      You have access to MCP tools. Use them to compute 17 + 35 exactly.
+      In your final reply, include the numeric result and the word "done".
+    eval:
+      tool_constraints:
+        required_tools: [lab_add]
+      response_assertions:
+        - type: contains
+          value: "52"
+        - type: regex
+          pattern: "(?i)done"
+
+run_defaults:
+  selected_agents:
+    - claude-haiku

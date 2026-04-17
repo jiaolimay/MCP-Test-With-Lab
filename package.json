@@ -1,0 +1,38 @@
+{
+  "name": "mcp-test-with-lab",
+  "version": "1.0.0",
+  "description": "Evaluate MCP servers with Inspectr MCPLab (https://mcplab.inspectr.dev/)",
+  "type": "module",
+  "private": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "mcp": "node mcp-server/index.mjs",
+    "eval": "mcplab run -c eval.yaml",
+    "eval:check": "mcplab run -c eval.yaml && node scripts/assert-mcplab-pass.mjs",
+    "eval:dotenv": "dotenv -e .env -- mcplab run -c eval.yaml",
+    "eval:scenario": "mcplab run -c eval.yaml -s",
+    "mcplab:help": "mcplab --help"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@inspectr/mcplab": "^1.4.0",
+    "dotenv-cli": "^8.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "mcplab",
+    "inspectr",
+    "evaluation"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/<your-org>/MCP-Test-With-Lab.git"
+  }
+}
