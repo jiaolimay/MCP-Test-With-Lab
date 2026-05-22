@@ -1,35 +1,49 @@
 # MCPLab — https://mcplab.inspectr.dev/docs/cli/configuration
 # Canonical layout: scenario-level mcp_servers + run_defaults.selected_agents
+#
+# Before each run, `npm run eval` expands today placeholders in this file (see scripts/inject-eval-date.mjs).
+# Start the local MCP server first: npm run mcp
 
 agents:
-  - id: claude-haiku
-    provider: anthropic
-    model: claude-haiku-4-5-20251001
-    temperature: 0
-
-  - id: gpt-mini
+  - id: gpt-4.1-nano
     provider: openai
-    model: gpt-4o-mini
-    temperature: 0
+    model: gpt-4.1-nano
+    temperature: 1
+    system: |
+      Calendar for this evaluation run: today is {{MCPLAB_TODAY}} ({{MCPLAB_TODAY_LONG}}). Use this as the only definition of "today". Resolve relative phrases (e.g. next Monday, next Friday) from this date. Pass YYYY-MM-DD to tools.
+
+servers:
+  - id: weather-mcp
+    transport: http
+    url: http://127.0.0.1:3847/mcp
 
 scenarios:
-  - id: add-with-lab-tool
-    mcp_servers:
-      - id: lab-demo
-        transport: http
-        url: http://127.0.0.1:3847/mcp
+  - id: weather-sydney
+    servers: [weather-mcp]
     prompt: |
-      You have access to MCP tools. Use them to compute 17 + 35 exactly.
-      In your final reply, include the numeric result and the word "done".
+      What is the current weather in Sydney?
+      In your final reply, summarize the conditions and include the word "complete".
     eval:
       tool_constraints:
-        required_tools: [lab_add]
+        required_tools: [get_weather]
       response_assertions:
-        - type: contains
-          value: "52"
         - type: regex
-          pattern: "(?i)done"
-
+          pattern: "complete"
+        - type: regex
+          pattern: "sydney"
+  - id: weather-paris
+    servers: [weather-mcp]
+    prompt: |
+      Check the weather in Paris and tell me if it is warm or cold.
+      In your final reply, include the word "complete".
+    eval:
+      tool_constraints:
+        required_tools: [get_weather]
+      response_assertions:
+        - type: regex
+          pattern: "complete"
+        - type: regex
+          pattern: "paris"
 run_defaults:
   selected_agents:
-    - claude-haiku
+    - gpt-4.1-nano

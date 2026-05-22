@@ -1,99 +1,116 @@
 # MCP Test With Lab
 
-使用 [Inspectr MCPLab](https://mcplab.inspectr.dev/) 对 **MCP Server** 做自动化评测：校验模型是否按预期调用工具、断言最终回复内容，并生成 HTML / JSON 报告。
+A minimal **[MCPLab](https://mcplab.inspectr.dev/)** project that uses [Inspectr MCPLab](https://mcplab.inspectr.dev/) to **evaluate MCP-backed agents**: required tool calls, `response_assertions` on the model’s final text, and HTML / JSON artifacts under `mcplab/results/evaluation-runs/`.
 
-English: this repo is a minimal **[MCPLab](https://mcplab.inspectr.dev/)** project—run a local Streamable HTTP MCP server, define scenarios in `eval.yaml`, and gate CI on a 100% pass rate.
+The default [`eval.yaml`](eval.yaml) points at a **local** Streamable HTTP MCP server ([`mcp-server/index.mjs`](mcp-server/index.mjs)) that exposes **`get_weather`** (powered by [Open-Meteo](https://open-meteo.com/), no API key). Scenarios ask an **OpenAI** agent (`gpt-4.1-nano`) to fetch weather for Sydney and Paris.
 
-## 为什么自带一个「免费」MCP？
+## Why a local weather MCP?
 
-- **公网官方示例** [example-server.modelcontextprotocol.io](https://example-server.modelcontextprotocol.io/)（对应仓库 [modelcontextprotocol/example-remote-server](https://github.com/modelcontextprotocol/example-remote-server)）通常需要 **OAuth**，不适合作为零配置评测端点。
-- 本仓库在 [`mcp-server/index.mjs`](mcp-server/index.mjs) 内实现了一个 **无鉴权**、基于官方 `@modelcontextprotocol/sdk` 的 **Streamable HTTP** 服务，并暴露工具 `lab_add`，便于本地与 CI 稳定复现。
+- **No OAuth or third-party MCP credentials** — run everything on your machine.
+- **Stable evals** — `get_weather` is deterministic enough for MCPLab tool and response checks.
+- **Free weather data** — Open-Meteo geocoding + forecast APIs need no signup.
 
-若你希望测试完整 OAuth 与规范特性，可在本地按官方文档运行 `example-remote-server`（`npm run dev:internal`），再把 `eval.yaml` 里 `mcp_servers` 的 `url` 改为你的 `http://127.0.0.1:3232/mcp`。
+## Requirements
 
-## 环境要求
+- **Node.js** ≥ 20 (see [`.nvmrc`](.nvmrc))
+- An API key for the **LLM provider configured on the agent** in `eval.yaml` (today: **OpenAI** → `OPENAI_API_KEY`)
 
-- **Node.js** ≥ 20（见 [`.nvmrc`](.nvmrc)）
-- 任一评测用 LLM 提供商的 API Key（默认场景使用 **Anthropic Claude**，见下）
-
-## 快速开始
+## Quick start
 
 ```bash
 git clone https://github.com/<your-org>/MCP-Test-With-Lab.git
 cd MCP-Test-With-Lab
 npm ci
 cp .env.example .env
-# 编辑 .env，填入 ANTHROPIC_API_KEY（或改用 OpenAI / Azure，并同步修改 eval.yaml 中的 agent）
+# Set OPENAI_API_KEY for the default agent, or change eval.yaml and use Anthropic / Azure keys instead.
 ```
 
-**终端 1** — 启动本地 MCP（默认 `http://127.0.0.1:3847/mcp`）：
+Start the local weather MCP server (default port `3847`, override with `MCP_PORT`):
 
 ```bash
 npm run mcp
 ```
 
-**终端 2** — 运行 MCPLab（从 `.env` 加载密钥）：
+In another terminal, run MCPLab with secrets from `.env`:
 
 ```bash
 npm run eval:dotenv
 ```
 
-查看报告目录（每次运行会新建子目录）：
+Open the latest HTML report:
 
 ```bash
-open mcplab/results/evaluation-runs/$(ls -t mcplab/results/evaluation-runs | head -1)/report.html
+open "mcplab/results/evaluation-runs/$(ls -t mcplab/results/evaluation-runs | head -1)/report.html"
 ```
 
-### 严格模式（CI 推荐）
+### Strict mode (recommended for CI)
 
-`mcplab run` 在场景失败时仍可能以 **0** 退出；本仓库提供：
+`mcplab run` can still exit **0** when scenarios fail. Use:
 
 ```bash
 npm run eval:check
 ```
 
-等价于「先 `mcplab run`，再校验 `summary.pass_rate === 100`」。
+This injects dates, runs MCPLab, then runs [`scripts/assert-mcplab-pass.mjs`](scripts/assert-mcplab-pass.mjs) so the process fails unless `summary.pass_rate === 100`.
 
-## 配置说明
+## Date placeholders (relative prompts)
 
-| 文件 | 作用 |
-|------|------|
-| [`eval.yaml`](eval.yaml) | MCPLab 评测：`agents`、`scenarios[].mcp_servers`、`run_defaults.selected_agents`、`eval` 断言。 |
-| [`mcp-server/index.mjs`](mcp-server/index.mjs) | 极简 MCP：工具 `lab_add`。端口由 `MCP_PORT` 控制（默认 `3847`）。 |
-| [`.env.example`](.env.example) | API Key 模板（勿提交真实密钥）。 |
+MCPLab does not expand environment variables inside scenario text. This repo runs [`scripts/inject-eval-date.mjs`](scripts/inject-eval-date.mjs) **before** each eval to rewrite placeholders anywhere in `eval.yaml` (for example in `agents[].system`):
 
-MCPLab 会从环境变量读取密钥（与 [@inspectr/mcplab 文档](https://www.npmjs.com/package/@inspectr/mcplab) 一致），例如：
+| Placeholder | Replaced with |
+|-------------|----------------|
+| `{{MCPLAB_TODAY}}` | Local calendar date `YYYY-MM-DD` |
+| `{{MCPLAB_TODAY_LONG}}` | Long English date (e.g. Tuesday, April 21, 2026) |
 
-- **Anthropic**：`ANTHROPIC_API_KEY`
-- **OpenAI**：`OPENAI_API_KEY`
-- **Azure OpenAI**：`AZURE_OPENAI_ENDPOINT`、`AZURE_OPENAI_API_KEY`、`AZURE_OPENAI_DEPLOYMENT` 等
+Output is written to **`mcplab/eval.resolved.yaml`** (gitignored). **Do not** run `mcplab run -c eval.yaml` directly if your prompts still contain placeholders; use the `npm run eval*` scripts.
+
+**Do not** put those `{{...}}` literals in YAML comments in `eval.yaml`, or the injector will rewrite them too.
+
+## Where to see token usage
+
+`results.json` and `report.html` do not summarize tokens. Per-run details are in **`trace.jsonl`**: each `type: "scenario_run"` record includes `messages`; assistant entries may include `usage` (`input_tokens`, `output_tokens`, `total_tokens`) per model round. Sum those objects if you need totals for a scenario.
+
+## Configuration
+
+| File | Purpose |
+|------|---------|
+| [`eval.yaml`](eval.yaml) | MCPLab eval: `agents`, `servers`, `scenarios` (with `servers`, `prompt`, `eval`), `run_defaults.selected_agents`. |
+| `mcplab/eval.resolved.yaml` | Generated on each run by `inject-eval-date.mjs` (gitignored; not in the repo tree until you run eval). |
+| [`scripts/inject-eval-date.mjs`](scripts/inject-eval-date.mjs) | Injects `{{MCPLAB_TODAY}}` / `{{MCPLAB_TODAY_LONG}}` into the resolved config. |
+| [`scripts/assert-mcplab-pass.mjs`](scripts/assert-mcplab-pass.mjs) | Fails the shell job when the latest run’s `pass_rate !== 100`. |
+| [`mcp-server/index.mjs`](mcp-server/index.mjs) | Local MCP: `get_weather` (Open-Meteo). Port via `MCP_PORT` (default `3847`). |
+| [`.env.example`](.env.example) | API key template (do not commit real secrets). |
+
+MCPLab reads provider keys from the environment (see [@inspectr/mcplab](https://www.npmjs.com/package/@inspectr/mcplab) and the [configuration docs](https://mcplab.inspectr.dev/docs/cli/configuration)), for example:
+
+- **OpenAI**: `OPENAI_API_KEY`
+- **Anthropic**: `ANTHROPIC_API_KEY`
+- **Azure OpenAI**: `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT`, etc.
 
 ## GitHub Actions
 
-工作流 [.github/workflows/mcplab.yml](.github/workflows/mcplab.yml) 会：
+[`.github/workflows/mcplab.yml`](.github/workflows/mcplab.yml) runs `npm ci`, starts `npm run mcp` in the background, then `npm run eval:check`.
 
-1. `npm ci`
-2. 后台启动 `npm run mcp`，等待数秒
-3. `npm run eval:check`（需要 100% 通过）
+Add a repository **Actions** secret **`OPENAI_API_KEY`** (matching the default agent in `eval.yaml`). Fork PRs cannot read repository secrets by default; that is expected.
 
-在仓库 **Settings → Secrets and variables → Actions** 中添加 **`ANTHROPIC_API_KEY`**（或与 `eval.yaml` 中 agent 匹配的提供商密钥）。来自 fork 的 PR 默认无法读取仓库密钥，这是预期行为。
+## Common commands
 
-## 常用命令
+| Command | Description |
+|---------|-------------|
+| `npm run mcp` | Start the local weather MCP server |
+| `npm run eval` | Inject dates → `mcplab run` (env vars must already be set) |
+| `npm run eval:dotenv` | Inject dates → `mcplab run` with `dotenv-cli` loading `.env` |
+| `npm run eval:check` | Same as `eval`, then assert 100% pass rate |
+| `npm run eval:scenario -- <scenario-id>` | Run a single scenario (example: `npm run eval:scenario -- weather-sydney`) |
+| `npm run mcplab:help` | MCPLab CLI help |
 
-| 命令 | 说明 |
-|------|------|
-| `npm run mcp` | 启动本地 MCP |
-| `npm run eval` | 运行 MCPLab（需已导出环境变量或自行加载 `.env`） |
-| `npm run eval:dotenv` | 使用 `dotenv-cli` 从 `.env` 加载后运行 |
-| `npm run eval:check` | 运行评测并断言全部通过 |
-| `npm run mcplab:help` | MCPLab CLI 帮助 |
+## Links
 
-## 相关链接
-
-- [MCPLab 官网](https://mcplab.inspectr.dev/)
-- [MCPLab 配置说明](https://mcplab.inspectr.dev/docs/cli/configuration)
+- [MCPLab](https://mcplab.inspectr.dev/)
+- [MCPLab CLI configuration](https://mcplab.inspectr.dev/docs/cli/configuration)
 - [Model Context Protocol](https://modelcontextprotocol.io/)
+- [Open-Meteo](https://open-meteo.com/)
 
-## 许可证
+## License
 
 [MIT](LICENSE)

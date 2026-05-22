@@ -3,4 +3,5 @@ node_modules/
 .DS_Store
 mcplab/results/
 mcplab/snapshots/
+mcplab/eval.resolved.yaml
 *.log

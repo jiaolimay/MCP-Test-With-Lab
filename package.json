@@ -9,10 +9,10 @@
   },
   "scripts": {
     "mcp": "node mcp-server/index.mjs",
-    "eval": "mcplab run -c eval.yaml",
-    "eval:check": "mcplab run -c eval.yaml && node scripts/assert-mcplab-pass.mjs",
-    "eval:dotenv": "dotenv -e .env -- mcplab run -c eval.yaml",
-    "eval:scenario": "mcplab run -c eval.yaml -s",
+    "eval": "node scripts/inject-eval-date.mjs eval.yaml mcplab/eval.resolved.yaml && mcplab run -c mcplab/eval.resolved.yaml",
+    "eval:check": "node scripts/inject-eval-date.mjs eval.yaml mcplab/eval.resolved.yaml && mcplab run -c mcplab/eval.resolved.yaml && node scripts/assert-mcplab-pass.mjs",
+    "eval:dotenv": "node scripts/inject-eval-date.mjs eval.yaml mcplab/eval.resolved.yaml && dotenv -e .env -- mcplab run -c mcplab/eval.resolved.yaml",
+    "eval:scenario": "node scripts/inject-eval-date.mjs eval.yaml mcplab/eval.resolved.yaml && mcplab run -c mcplab/eval.resolved.yaml -s",
     "mcplab:help": "mcplab --help"
   },
   "dependencies": {
@@ -33,6 +33,6 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/<your-org>/MCP-Test-With-Lab.git"
+    "url": "https://github.com/jiaolimay/MCP-Test-With-Lab.git"
   }
 }
