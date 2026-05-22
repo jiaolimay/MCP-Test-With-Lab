@@ -1,0 +1,55 @@
+agents:
+  gpt-4.1-nano:
+    provider: openai
+    model: gpt-4.1-nano
+    temperature: 1
+    system: >
+      Calendar for this evaluation run: today is 2026-05-22 (Friday, May 22,
+      2026). Use this as the only definition of "today". Resolve relative
+      phrases (e.g. next Monday, next Friday) from this date. Pass YYYY-MM-DD to
+      tools.
+servers:
+  weather-mcp:
+    transport: http
+    url: http://127.0.0.1:3847/mcp
+scenarios:
+  - id: weather-sydney
+    servers:
+      - weather-mcp
+    prompt: >
+      What is the current weather in Sydney?
+
+      In your final reply, summarize the conditions and include the word
+      "complete".
+    eval:
+      tool_constraints:
+        required_tools:
+          - get_weather
+      response_assertions:
+        - type: regex
+          pattern: complete
+        - type: regex
+          pattern: sydney
+    agent: gpt-4.1-nano
+    scenario_exec_id: weather-sydney-gpt-4.1-nano
+  - id: weather-paris
+    servers:
+      - weather-mcp
+    prompt: |
+      Check the weather in Paris and tell me if it is warm or cold.
+      In your final reply, include the word "complete".
+    eval:
+      tool_constraints:
+        required_tools:
+          - get_weather
+      response_assertions:
+        - type: regex
+          pattern: complete
+        - type: regex
+          pattern: paris
+    agent: gpt-4.1-nano
+    scenario_exec_id: weather-paris-gpt-4.1-nano
+run_defaults:
+  selected_agents:
+    - gpt-4.1-nano
+

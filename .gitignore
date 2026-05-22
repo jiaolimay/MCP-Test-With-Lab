@@ -1,7 +1,5 @@
 node_modules/
 .env
 .DS_Store
-mcplab/results/
-mcplab/snapshots/
 mcplab/eval.resolved.yaml
 *.log

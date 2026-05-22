@@ -1,0 +1,142 @@
+{
+  "metadata": {
+    "run_id": "20260522-164739",
+    "timestamp": "2026-05-22T08:47:48.794Z",
+    "git_commit": "5635d292b57d900d0abbec0ecc0523858e290527",
+    "config_hash": "385258e17cb0c07f874b5a694dd21cd8e433911be1c02ca96362c29e3e59ada0",
+    "cli_version": "1.4.0",
+    "mcp_server_versions": {
+      "weather-mcp": "1.0.0"
+    }
+  },
+  "summary": {
+    "total_scenarios": 2,
+    "total_runs": 2,
+    "pass_rate": 1,
+    "avg_tool_calls_per_run": 1.5,
+    "avg_tool_latency_ms": 1101.6666666666667
+  },
+  "scenarios": [
+    {
+      "scenario_id": "weather-sydney",
+      "agent": "gpt-4.1-nano",
+      "eval": {
+        "tool_constraints": {
+          "required_tools": [
+            "get_weather"
+          ]
+        },
+        "response_assertions": [
+          {
+            "type": "regex",
+            "pattern": "complete"
+          },
+          {
+            "type": "regex",
+            "pattern": "sydney"
+          }
+        ]
+      },
+      "tool_constraints_stats": {
+        "required": {
+          "get_weather": 1
+        },
+        "forbidden": {}
+      },
+      "runs": [
+        {
+          "run_index": 0,
+          "request_id": "mcplab-run:20260522-164739:weather-sydney:gpt-4_1-nano:weather-sydney-gpt-4.1-nano-run1",
+          "pass": true,
+          "failures": [],
+          "tool_calls": [
+            "get_weather"
+          ],
+          "tool_call_count": 1,
+          "tool_sequence": [
+            "get_weather"
+          ],
+          "tool_usage": {
+            "get_weather": 1
+          },
+          "tool_durations_ms": [
+            2225
+          ],
+          "final_text": "The current weather in Sydney is partly cloudy with a temperature of 17°C and a wind speed of 17.9 km/h. This provides a complete overview of the conditions.",
+          "extracted": {}
+        }
+      ],
+      "pass_rate": 1,
+      "distinct_sequences": {
+        "[\"get_weather\"]": 1
+      },
+      "tool_usage_frequency": {
+        "get_weather": 1
+      },
+      "extracted_values": {},
+      "last_final_answer": "The current weather in Sydney is partly cloudy with a temperature of 17°C and a wind speed of 17.9 km/h. This provides a complete overview of the conditions."
+    },
+    {
+      "scenario_id": "weather-paris",
+      "agent": "gpt-4.1-nano",
+      "eval": {
+        "tool_constraints": {
+          "required_tools": [
+            "get_weather"
+          ]
+        },
+        "response_assertions": [
+          {
+            "type": "regex",
+            "pattern": "complete"
+          },
+          {
+            "type": "regex",
+            "pattern": "paris"
+          }
+        ]
+      },
+      "tool_constraints_stats": {
+        "required": {
+          "get_weather": 1
+        },
+        "forbidden": {}
+      },
+      "runs": [
+        {
+          "run_index": 0,
+          "request_id": "mcplab-run:20260522-164739:weather-paris:gpt-4_1-nano:weather-paris-gpt-4.1-nano-run1",
+          "pass": true,
+          "failures": [],
+          "tool_calls": [
+            "get_weather",
+            "get_weather"
+          ],
+          "tool_call_count": 2,
+          "tool_sequence": [
+            "get_weather",
+            "get_weather"
+          ],
+          "tool_usage": {
+            "get_weather": 2
+          },
+          "tool_durations_ms": [
+            545,
+            535
+          ],
+          "final_text": "The weather in Paris is currently 21.2°C with a clear sky and gentle wind. This temperature is generally considered warm, so it is a pleasant day. complete",
+          "extracted": {}
+        }
+      ],
+      "pass_rate": 1,
+      "distinct_sequences": {
+        "[\"get_weather\",\"get_weather\"]": 1
+      },
+      "tool_usage_frequency": {
+        "get_weather": 2
+      },
+      "extracted_values": {},
+      "last_final_answer": "The weather in Paris is currently 21.2°C with a clear sky and gentle wind. This temperature is generally considered warm, so it is a pleasant day. complete"
+    }
+  ]
+}
