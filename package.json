@@ -20,7 +20,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@inspectr/mcplab": "^1.4.0",
+    "@inspectr/mcplab": "^1.19.0",
     "dotenv-cli": "^8.0.0"
   },
   "keywords": [
